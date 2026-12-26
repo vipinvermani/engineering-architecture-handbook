@@ -160,3 +160,123 @@ Choose the runtime application boundary based on operational requirements, not m
 - [FastAPI — Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/)
 - [FastAPI — Virtual Environments](https://fastapi.tiangolo.com/virtual-environments/)
 - [FastAPI — Response Status Codes](https://fastapi.tiangolo.com/tutorial/response-status-code/)
+
+## 9. Request flow and architectural boundaries
+
+```mermaid
+flowchart TD
+    B[Browser or API client] <-->|HTTP and JSON| U[Uvicorn web server]
+    U <-->|ASGI| F[FastAPI application]
+    F --> R[Capability-specific API router]
+    R --> H[Route handler]
+    H --> A[Application service]
+    A --> D[Domain models and business rules]
+    A --> I[Persistence and external integrations]
+```
+
+Both the FastAPI application and its routers belong to the HTTP-facing API layer. Including a router organizes and registers endpoints; it does not connect those endpoints to business logic automatically. A route handler must explicitly invoke the relevant application service. Domain invariants remain independent of HTTP.
+
+## 10. Runtime boundaries and failure isolation
+
+```mermaid
+flowchart TD
+    subgraph P1[One Uvicorn worker process]
+        direction TB
+        APP[One FastAPI application]
+        APP --> AR[Item router]
+        APP --> BR[Order router]
+    end
+```
+
+With one worker process, both routers share the same process memory and failure boundary. If that process crashes, both routers become unavailable unless another worker or replica is serving requests.
+
+```mermaid
+flowchart LR
+    subgraph P2[Process 1 - port 8000]
+        A1[FastAPI item application]
+    end
+    subgraph P3[Process 2 - port 8001]
+        A2[FastAPI order application]
+    end
+    A1 <-->|Network or IPC| A2
+```
+
+Independently run applications can have separate process memory and execution lifecycles. A crash in one does not directly terminate the other, although dependencies can still cause cascading failures. Creating an object, module or router does not itself create an operating system process.
+
+## 11. Routing collisions and registration order
+
+A route is matched using the HTTP method and path pattern. When two registered routes match the same request, the first matching route handles it. The order of `include_router()` calls and direct route registration therefore matters.
+
+```python
+from fastapi import FastAPI, APIRouter
+
+app = FastAPI()
+router = APIRouter()
+
+@router.get("/items")
+def router_items():
+    return {"source": "router"}
+
+@app.get("/items")
+def main_items():
+    return {"source": "main"}
+
+app.include_router(router)
+```
+
+`GET /items` returns `{"source": "main"}` in this example. If the router is included before the direct route is registered, the router's handler matches first. Avoid relying on ordering to resolve duplicate routes.
+
+| First route | Second route | Collision? |
+|---|---|---|
+| `GET /items` | `GET /items` | Yes |
+| `GET /items` | `POST /items` | No |
+| `GET /items` | `GET /orders` | No |
+| `GET /health` | `GET /api/items/health` | No |
+
+Different path patterns may also overlap (e.g., `/items/latest` and `/items/{item_id}`). Register specific paths before more general parameterized paths.
+
+## 12. Router prefixes and API namespaces
+
+A router prefix gives a capability ownership of a URL namespace and avoids repeating the same base path in every decorator.
+
+```python
+# items/api/item_api.py
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/api/items", tags=["Items"])
+
+@router.get("")
+def list_items():
+    return []
+
+@router.get("/{item_id}")
+def get_item(item_id: str):
+    return {"item_id": item_id}
+```
+
+```python
+# main.py
+from fastapi import FastAPI
+from .items.api.item_api import router as item_router
+
+app = FastAPI()
+app.include_router(item_router)
+```
+
+The empty route path combines with the router prefix to produce exactly `/api/items`; using `/` instead would produce `/api/items/`. `tags` groups related operations in the generated API documentation. A prefix can alternatively be supplied when including the router; avoid unintentionally applying the same prefix twice.
+
+```mermaid
+flowchart TD
+    APP[FastAPI application]
+    APP --> ROOT[GET /health]
+    APP --> IR[Item router - /api/items]
+    APP --> OR[Order router - /api/orders]
+    IR --> IG[GET /api/items]
+    IR --> IP[POST /api/items]
+    OR --> OG[GET /api/orders]
+    OR --> OP[POST /api/orders]
+```
+
+Namespaces reduce collisions between capabilities but do not prevent duplicate method/path registrations within a namespace. Keep route ownership explicit and test for conflicting routes.
+
+Additional reference: [FastAPI — Path Parameters and Route Order](https://fastapi.tiangolo.com/tutorial/path-params/#order-matters).
