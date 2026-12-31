@@ -5,8 +5,8 @@
 | Chapter | Status |
 | --- | --- |
 | [Integration Fundamentals](01-integration-fundamentals.md) | Documented |
-| [API Adapters](02-api-adapters.md) | Discussed — dedicated chapter pending |
-| [Centralized HTTP Client](03-http-client.md) | Discussed — dedicated chapter pending |
+| [API Adapters](02-api-adapters.md) | Documented |
+| [Centralized HTTP Client](03-http-client.md) | Documented |
 | [Asynchronous Communication](04-asynchronous-communication.md) | Documented in Integration Fundamentals — dedicated chapter pending |
 | [Serialization and Deserialization](05-serialization-and-deserialization.md) | Documented — centralized implementation discussion pending |
 | [Content Types and Content Negotiation](06-content-types-and-negotiation.md) | Discussed — documentation pending |
@@ -17,6 +17,6 @@
 
 ## Current checkpoint
 
-Revise API adapters, centralized HTTP client, asynchronous communication and centralized serialization; consolidate Content-Type, Accept and content negotiation. Confirm understanding and document each concept before advancing to API contracts and subsequent topics. Do not treat a placeholder as a completed chapter.
+API adapters and centralized HTTP client are documented, with complete file-by-file GET and POST request flows. Pause for review and confirmation before consolidating asynchronous communication and centralized serialization. Then document Content-Type, Accept and content negotiation before moving to API contracts. Do not treat a placeholder as a completed chapter.
 
 [Learning roadmap](../README.md)
