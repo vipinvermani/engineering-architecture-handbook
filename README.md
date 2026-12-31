@@ -1,48 +1,54 @@
 # Engineering Architecture Handbook
+
 A practical handbook covering software engineering, system architecture, distributed systems, security, DevSecOps, and AI engineering through design decisions, architectural trade-offs, and hands-on examples.
 
-Quick references:
+## Quick references
+
 - [Git workflow — everyday engineering reference](software-engineering/git-workflow.md)
-- [Web application architecture — frontend fundamentals](architecture/web-application-architecture/01-frontend-fundamentals.md)
-- [Web application architecture — frontend–backend integration](architecture/web-application-architecture/02-frontend-backend-integration.md)
-- [Web application architecture — serialization and deserialization](architecture/web-application-architecture/03-serialization-and-deserialization.md)
+- [Object-oriented programming](software-engineering/oop-concepts.md)
+- [Software Architecture](software-architecture/README.md)
+- [Web Application Architecture — learning roadmap](software-architecture/web-application-architecture/README.md)
+- [Frontend Fundamentals](software-architecture/web-application-architecture/01-foundations/01-frontend-fundamentals.md)
+- [Frontend–Backend Integration](software-architecture/web-application-architecture/02-frontend-backend-integration/README.md)
+- [Serialization and Deserialization](software-architecture/web-application-architecture/02-frontend-backend-integration/05-serialization-and-deserialization.md)
+- [FastAPI](system-design/api-design/fastapi.md)
 
-This is going to be directory structure for our concepts.
+## Handbook organization
 
+```text
 engineering-architecture-handbook/
 ├── README.md
 ├── LICENSE
-├── CONTRIBUTING.md
 ├── software-engineering/
 │   ├── oop-concepts.md
-│   ├── git-workflow.md
-│   ├── design-principles.md
-│   ├── design-patterns.md
-│   └── anti-patterns.md
-├── architecture/
+│   └── git-workflow.md
+├── software-architecture/
+│   ├── README.md
 │   ├── web-application-architecture/
-│   │   ├── 01-frontend-fundamentals.md
-│   │   ├── 02-frontend-backend-integration.md
-│   │   └── 03-serialization-and-deserialization.md
+│   │   ├── README.md
+│   │   ├── 01-foundations/
+│   │   ├── 02-frontend-backend-integration/
+│   │   ├── 03-state-and-navigation/
+│   │   ├── 04-security/
+│   │   ├── 05-resilience-and-performance/
+│   │   ├── 06-testing-and-observability/
+│   │   ├── 07-rendering-and-ui-architecture/
+│   │   └── 08-build-and-deployment/
 │   ├── architectural-styles/
 │   ├── enterprise-integration/
 │   ├── architecture-decision-records/
 │   └── quality-attributes/
-├── system-design/
-│   ├── distributed-systems/
-│   ├── databases/
-│   ├── networking/
-│   ├── api-design/
-│   └── case-studies/
-├── devsecops/
-│   ├── ci-cd/
-│   ├── infrastructure-as-code/
-│   ├── containers/
-│   └── testing-strategies/
-├── security/
-│   ├── identity-and-access-management/
-│   └── security-architecture/
-└── ai-engineering/
-    ├── llm-foundations/
-    ├── rag/
-    └── agentic-ai/
+└── system-design/
+    └── api-design/
+        └── fastapi.md
+```
+
+## Planned handbook areas
+
+- Software Engineering: design principles, design patterns and anti-patterns.
+- System Design: distributed systems, databases, networking and case studies.
+- DevSecOps: CI/CD, infrastructure as code, containers and testing strategies.
+- Security: identity and access management and security architecture.
+- AI Engineering: LLM foundations, RAG and agentic AI.
+
+The roadmap identifies topics for future study. A folder or placeholder does not mean a topic has already been completed.

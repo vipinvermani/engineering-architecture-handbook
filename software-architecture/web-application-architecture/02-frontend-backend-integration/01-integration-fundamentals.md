@@ -1,6 +1,6 @@
 # Frontend–Backend Integration
 
-Prerequisite: [01 — Frontend Fundamentals](01-frontend-fundamentals.md).
+Prerequisite: [01 — Frontend Fundamentals](../01-foundations/01-frontend-fundamentals.md).
 
 ## 1. End-to-end request flow
 

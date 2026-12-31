@@ -1,6 +1,6 @@
 # Serialization and Deserialization
 
-Prerequisite: [02 — Frontend–Backend Integration](02-frontend-backend-integration.md).
+Prerequisite: [01 — Integration Fundamentals](01-integration-fundamentals.md).
 
 ## 1. What are they?
 
