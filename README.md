@@ -1,7 +1,9 @@
 # Engineering Architecture Handbook
 A practical handbook covering software engineering, system architecture, distributed systems, security, DevSecOps, and AI engineering through design decisions, architectural trade-offs, and hands-on examples.
 
-Quick reference: [Git workflow — everyday engineering reference](software-engineering/git-workflow.md).
+Quick references:
+- [Git workflow — everyday engineering reference](software-engineering/git-workflow.md)
+- [Web application architecture — frontend fundamentals](architecture/web-application-architecture/01-frontend-fundamentals.md)
 
 This is going to be directory structure for our concepts.
 
@@ -16,6 +18,8 @@ engineering-architecture-handbook/
 │   ├── design-patterns.md
 │   └── anti-patterns.md
 ├── architecture/
+│   ├── web-application-architecture/
+│   │   └── 01-frontend-fundamentals.md
 │   ├── architectural-styles/
 │   ├── enterprise-integration/
 │   ├── architecture-decision-records/
