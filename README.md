@@ -5,6 +5,7 @@ Quick references:
 - [Git workflow — everyday engineering reference](software-engineering/git-workflow.md)
 - [Web application architecture — frontend fundamentals](architecture/web-application-architecture/01-frontend-fundamentals.md)
 - [Web application architecture — frontend–backend integration](architecture/web-application-architecture/02-frontend-backend-integration.md)
+- [Web application architecture — serialization and deserialization](architecture/web-application-architecture/03-serialization-and-deserialization.md)
 
 This is going to be directory structure for our concepts.
 
@@ -21,7 +22,8 @@ engineering-architecture-handbook/
 ├── architecture/
 │   ├── web-application-architecture/
 │   │   ├── 01-frontend-fundamentals.md
-│   │   └── 02-frontend-backend-integration.md
+│   │   ├── 02-frontend-backend-integration.md
+│   │   └── 03-serialization-and-deserialization.md
 │   ├── architectural-styles/
 │   ├── enterprise-integration/
 │   ├── architecture-decision-records/
