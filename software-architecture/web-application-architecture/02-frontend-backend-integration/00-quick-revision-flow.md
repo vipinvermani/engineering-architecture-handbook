@@ -1,0 +1,232 @@
+# 00 — Quick Revision: End-to-End Integration Flow
+
+A quick reference connecting the frontend entry point, event handling, application logic, API adapter, HTTP client, serialization, Fetch and the HTTP response. Use the generic customer management example below to revise the complete flow.
+
+## 1. Non-technical example — Sending a letter
+
+```text
+Customer makes a request
+    ↓
+Department understands the request     ← Event Handler / Application Logic
+    ↓
+Identifies recipient and requirements   ← API Adapter
+    ↓
+Central mailing department             ← HTTP Client
+    ├── Formats the letter              ← Serializer
+    └── Dispatches the letter           ← Fetch API
+    ↓
+Receiving organization                 ← Backend
+
+Receiving organization prepares reply
+    ↓
+Reply arrives at the mailing department ← HTTP Client
+    └── Converts reply into usable form  ← Deserializer
+    ↓
+Department receives the result          ← Application Logic
+```
+
+The mailing department coordinates communication. It uses other capabilities to format and dispatch the letter.
+
+## 2. Technical flow — Outgoing HTTP request
+
+```text
+Load page                          ← index.html
+    ↓
+Initialize application             ← app.js
+    ↓
+User clicks Create Customer
+    ↓
+Browser generates click event
+    ↓
+createCustomer()                   ← app.js (event handler)
+    ↓
+postCustomer(customer)             ← customerAdapter.js
+    ↓
+post(path, data, contentType)       ← api.js (HTTP client)
+    ↓
+serialize(data, contentType)        ← serializer.js
+    ↓
+Serialized JSON returned           ← api.js (HTTP client)
+    ↓
+fetch(path, options)               ← Browser API
+    ↓
+════════ NETWORK BOUNDARY ════════
+    ↓
+HTTP POST /api/customers           ← Backend API
+```
+
+Serialization is invoked by the HTTP client. It is not a separate component that receives the application request before the HTTP client.
+
+## 3. Technical flow — Incoming HTTP response
+
+```text
+Backend deserializes request, processes it,
+and serializes the response
+    ↓
+════════ NETWORK BOUNDARY ════════
+    ↓
+await fetch()                      ← api.js (status and headers)
+    ↓
+deserialize(response)              ← deserializer.js
+    ↓
+Read complete body and parse JSON  ← response.json()
+    ↓
+JavaScript customer data           ← api.js
+    ↓
+Promise resolves through adapter   ← customerAdapter.js
+    ↓
+await postCustomer(customer)       ← app.js
+    ↓
+Application continues
+```
+
+The adapter returns the Promise to the caller when the request is initiated. The Promise later resolves with the customer data. There is one HTTP request and one response in this example, even though several functions use await.
+
+## 4. Where exactly is the HTTP client?
+
+**api.js is the centralized HTTP client component.** It contains reusable functions such as post(), get(), put(), patch() or deleteRequest().
+
+A function such as post() is part of the HTTP client. Fetch is a browser-provided Web API that the client uses to initiate the request. They are not the same thing.
+
+```text
+customerAdapter.js
+    postCustomer()
+          ↓
+api.js                        ← HTTP CLIENT
+    post()
+      ├── serialize()        ← serializer.js
+      ├── fetch()            ← Built-in browser API
+      └── deserialize()      ← deserializer.js
+```
+
+## 5. Quick code reference
+
+Illustrative folder structure:
+
+```text
+frontend/
+├── index.html
+├── app.js
+└── integration/
+    ├── adapters/
+    │   └── customerAdapter.js
+    ├── transport/
+    │   └── api.js
+    └── serialization/
+        ├── serializer.js
+        └── deserializer.js
+```
+
+### index.html — Entry point
+
+```html
+<button id="create">Create Customer</button>
+<script type="module" src="./app.js"></script>
+```
+
+### app.js — Application initialization and event handler
+
+```javascript
+import { postCustomer } from "./integration/adapters/customerAdapter.js";
+
+document.getElementById("create")
+    .addEventListener("click", createCustomer);
+
+async function createCustomer() {
+    const customer = { name: "Alex" };
+
+    const result = await postCustomer(customer);
+    //                   ↑ customerAdapter.js
+
+    console.log(result);
+}
+```
+
+### customerAdapter.js — Which API to call
+
+```javascript
+import { post } from "../transport/api.js";
+
+export function postCustomer(customer) {
+    return post("/api/customers", customer, "application/json");
+    //     ↑ api.js
+}
+```
+
+### api.js — HTTP client: how to communicate
+
+```javascript
+import { serialize } from "../serialization/serializer.js";
+import { deserialize } from "../serialization/deserializer.js";
+
+export async function post(path, data, contentType) {
+    const body = serialize(data, contentType);
+    //           ↑ serializer.js
+
+    const response = await fetch(path, {
+        //                     ↑ Built-in browser API
+        method: "POST",
+        headers: { "Content-Type": contentType },
+        body: body
+    });
+
+    return await deserialize(response);
+    //           ↑ deserializer.js
+}
+```
+
+The entire post() function is a reusable operation of the HTTP client. It coordinates serialization, prepares the request, calls Fetch and delegates response deserialization.
+
+### serializer.js — Outgoing data conversion
+
+```javascript
+export function serialize(data, contentType) {
+    if (contentType === "application/json") {
+        return JSON.stringify(data);
+    }
+
+    throw new Error("Unsupported content type");
+}
+```
+
+### deserializer.js — Incoming data conversion
+
+```javascript
+export function deserialize(response) {
+    return response.json();
+}
+```
+
+These simplified examples assume successful JSON responses and do not implement production error handling or other response formats. A more complete deserializer can select parsers based on response content type.
+
+Separate serialization files are an architectural choice, not a requirement. For simple JSON-only applications it can be reasonable to keep conversion inside the HTTP client.
+
+## 6. Responsibilities at a glance
+
+| Component | Implementation | Responsibility |
+| --- | --- | --- |
+| HTML entry point | index.html | Loads the document and JavaScript entry point. |
+| Event listener / handler | app.js | Registers for and responds to user interaction. |
+| Application logic | app.js or imported modules | Decides what needs to happen. |
+| API adapter | customerAdapter.js | Which API to call, plus API-specific details. |
+| HTTP client | api.js | How to communicate; coordinates shared request and response logic. |
+| Serializer | serializer.js | Converts outgoing data into transferable form. |
+| Deserializer | deserializer.js | Converts incoming data into usable values. |
+| Fetch | fetch() | Browser-provided API that initiates HTTP requests. |
+| Promise | Promise | Represents a future outcome. |
+| Await | await | Waits for a Promise within an asynchronous function without blocking the browser while waiting. |
+| Backend API | Server-side endpoint | Receives requests and returns responses. |
+
+**Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer = convert; Fetch = send; deserializer = read and convert.
+
+## Detailed chapters
+
+- [Integration Fundamentals](01-integration-fundamentals.md)
+- [API Adapters](02-api-adapters.md)
+- [Centralized HTTP Client](03-http-client.md)
+- [Asynchronous Communication](04-asynchronous-communication.md)
+- [Serialization and Deserialization](05-serialization-and-deserialization.md)
+
+This reference can be extended as further topics are confirmed. It is not a production application implementation.
+
+[Module index](README.md)
