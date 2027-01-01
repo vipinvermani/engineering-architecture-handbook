@@ -1,6 +1,6 @@
 # 00 — Quick Revision: End-to-End Integration Flow
 
-A quick reference connecting the frontend entry point, event handling, application logic, API adapter, HTTP client, serialization, Fetch and the HTTP response. Use the generic customer management example below to revise the complete flow.
+A quick reference connecting the frontend entry point, event handling, application logic, API adapter, HTTP client, serialization, Fetch, content negotiation and the HTTP response. Use the generic customer management example below to revise the complete flow.
 
 ## 1. Non-technical example — Sending a letter
 
@@ -13,11 +13,14 @@ Identifies recipient and requirements   ← API Adapter
     └── Adapts request form              ← Data Mapper (if required)
     ↓
 Central mailing department             ← HTTP Client
+    ├── Identifies sent and desired formats ← Content-Type / Accept
     ├── Formats the letter              ← Serializer
     └── Dispatches the letter           ← Fetch API
     ↓
 Receiving organization                 ← Backend
 
+Receiving organization selects a supported reply format ← Content Negotiation
+    ↓
 Receiving organization prepares reply
     ↓
 Reply arrives at the mailing department ← HTTP Client
@@ -46,7 +49,9 @@ createCustomer()                   ← app.js (event handler)
 postCustomer(customer)             ← customerAdapter.js
     └── Data Mapping (if required)  ← mapper.js
     ↓
-post(path, data, contentType)       ← api.js (HTTP client)
+post(path, data, contentType, accept) ← api.js (HTTP client)
+    ├── Sets Content-Type
+    └── Sets Accept
     ↓
 serialize(data, contentType)        ← serializer.js
     ↓
@@ -76,15 +81,21 @@ Application / Domain Logic         ← Backend
     ↓
 Data Mapping (if required)          ← Backend Mapper
     ↓
+Content Negotiation                ← Select response format
+    ↓
 Serialization                      ← Backend Web Framework
+    ↓
+Set response Content-Type          ← Backend Web Framework
     ↓
 ════════ NETWORK BOUNDARY ════════
     ↓
 await fetch()                      ← api.js (status and headers)
     ↓
 deserialize(response)              ← deserializer.js
+    ├── Check actual Content-Type
+    └── Select appropriate parser
     ↓
-Read complete body and parse JSON  ← response.json()
+Read complete body and parse JSON  ← response.json() (JSON example)
     ↓
 JavaScript customer data           ← api.js
     ↓
@@ -97,6 +108,8 @@ await postCustomer(customer)       ← app.js
     ↓
 Application continues
 ```
+
+This is a logical response flow. The exact placement of content negotiation may vary by framework. The client cannot force a specific format; it checks the actual response Content-Type and handles unsupported formats appropriately.
 
 The adapter returns a Promise to the caller when the request is initiated. If required, the adapter maps the external data into the application model before the Promise resolves with the customer data. There is one HTTP request and one response in this example, even though several functions use await.
 
@@ -112,6 +125,7 @@ customerAdapter.js
           ↓
 api.js                        ← HTTP CLIENT
     post()
+      ├── Set Content-Type and Accept
       ├── serialize()        ← serializer.js
       ├── fetch()            ← Built-in browser API
       └── deserialize()      ← deserializer.js
@@ -166,7 +180,8 @@ async function createCustomer() {
 import { post } from "../transport/api.js";
 
 export function postCustomer(customer) {
-    return post("/api/customers", customer, "application/json");
+    return post("/api/customers", customer,
+                "application/json", "application/json");
     //     ↑ api.js
 }
 ```
@@ -177,14 +192,17 @@ export function postCustomer(customer) {
 import { serialize } from "../serialization/serializer.js";
 import { deserialize } from "../serialization/deserializer.js";
 
-export async function post(path, data, contentType) {
+export async function post(path, data, contentType, accept) {
     const body = serialize(data, contentType);
     //           ↑ serializer.js
 
     const response = await fetch(path, {
         //                     ↑ Built-in browser API
         method: "POST",
-        headers: { "Content-Type": contentType },
+        headers: {
+            "Content-Type": contentType,
+            "Accept": accept
+        },
         body: body
     });
 
@@ -211,11 +229,17 @@ export function serialize(data, contentType) {
 
 ```javascript
 export function deserialize(response) {
-    return response.json();
+    const type = response.headers.get("Content-Type") || "";
+
+    if (type.includes("application/json")) {
+        return response.json();
+    }
+
+    throw new Error("Unsupported response format");
 }
 ```
 
-These simplified examples assume successful JSON responses and do not implement production error handling or other response formats. A more complete deserializer can select parsers based on response content type.
+These simplified examples assume successful HTTP responses and support only JSON. They check the received format before parsing. A more complete deserializer can select parsers for additional supported and permitted formats; production code also needs HTTP error handling.
 
 Separate serialization files are an architectural choice, not a requirement. For simple JSON-only applications it can be reasonable to keep conversion inside the HTTP client.
 
@@ -232,12 +256,15 @@ Separate serialization files are an architectural choice, not a requirement. For
 | Deserializer | deserializer.js | Converts incoming data into usable values. |
 | Data Mapper (optional) | mapper.js or adapter | Adapts external and internal data structures on the frontend or backend. |
 | Backend Web Framework | Server-side routing and conversion | Routes requests; commonly deserializes requests and serializes responses. |
+| Content-Type | HTTP header | Describes the actual message body format. |
+| Accept | HTTP request header | Specifies acceptable response formats. |
+| Content Negotiation | Backend framework or application | Selects a response representation based on client preferences and available formats. |
 | Fetch | fetch() | Browser-provided API that initiates HTTP requests. |
 | Promise | Promise | Represents a future outcome. |
 | Await | await | Waits for a Promise within an asynchronous function without blocking the browser while waiting. |
 | Backend API | Server-side endpoint | Receives requests and returns responses. |
 
-**Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer/deserializer = convert representation; mapper = adapt structure; Fetch = initiate request.
+**Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer/deserializer = convert representation; mapper = adapt structure; Fetch = initiate request. Content-Type describes; Accept requests; negotiation selects.
 
 Mapping is optional in both directions and on both sides of the network boundary. The code reference above remains a simple JSON example where the external and internal models match. See [Serialization and Deserialization](05-serialization-and-deserialization.md) for centralized conversion and the introductory mapping distinction.
 
@@ -248,6 +275,7 @@ Mapping is optional in both directions and on both sides of the network boundary
 - [Centralized HTTP Client](03-http-client.md)
 - [Asynchronous Communication](04-asynchronous-communication.md)
 - [Serialization and Deserialization](05-serialization-and-deserialization.md)
+- [Content Types and Content Negotiation](06-content-types-and-negotiation.md)
 
 This reference can be extended as further topics are confirmed. It is not a production application implementation.
 
