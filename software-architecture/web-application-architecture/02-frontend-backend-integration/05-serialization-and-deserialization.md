@@ -175,7 +175,144 @@ Web frameworks such as FastAPI and Spring Boot commonly handle serialization and
 - JSON is one possible format; XML and Protocol Buffers are other examples.
 - In the browser, await fetch(...) obtains the Response object. await response.json() reads the complete body and parses it. It does not send another request.
 
-## 7. Interview revision
+## 7. Centralized serialization and deserialization
+
+Centralization allows applications to reuse data conversion logic instead of implementing it independently for every API request.
+
+**Non-technical example:** Imagine a company communicates with organizations in different languages. Rather than every department learning every language, the company uses a centralized translation service. Similarly, an application can use shared conversion components to support JSON, XML and other formats.
+
+### HTTP client: api.js
+
+```javascript
+export async function post(path, data, contentType) {
+
+    const body = serialize(data, contentType);
+    // ↑ serializer.js
+
+    const response = await fetch(path, {
+        method: "POST",
+        headers: {
+            "Content-Type": contentType
+        },
+        body: body
+    });
+
+    return await deserialize(response);
+    // ↑ deserializer.js
+}
+```
+
+The HTTP client coordinates communication and delegates data conversion.
+
+### Outgoing conversion: serializer.js
+
+```javascript
+export function serialize(data, contentType) {
+
+    if (contentType === "application/json") {
+        return JSON.stringify(data);
+    }
+
+    if (contentType === "application/xml") {
+        return convertToXML(data);
+    }
+
+    throw new Error("Unsupported format");
+}
+```
+
+The adapter supplies the required request format. The serializer converts the outgoing data accordingly.
+
+### Incoming conversion: deserializer.js
+
+```javascript
+export async function deserialize(response) {
+
+    const contentType =
+        response.headers.get("Content-Type") || "";
+
+    if (contentType.includes("application/json")) {
+        return await response.json();
+    }
+
+    if (contentType.includes("application/xml")) {
+        const text = await response.text();
+
+        return new DOMParser().parseFromString(
+            text, "application/xml"
+        );
+    }
+
+    throw new Error("Unsupported format");
+}
+```
+
+The deserializer examines the actual response Content-Type to choose a parser.
+
+These are illustrative implementations. convertToXML() represents a separate conversion function or library. The XML parser returns an XML document, not necessarily the application object; additional mapping may be required. Production implementations should also handle HTTP errors, precise media type matching and malformed payloads.
+
+### Frontend vs. backend responsibilities
+
+| Responsibility | Frontend | Backend |
+| --- | --- | --- |
+| Serialization | Outgoing request | Outgoing response |
+| Deserialization | Incoming response | Incoming request |
+| Centralized implementation | HTTP client or conversion modules | Web framework or conversion modules |
+| Example technologies | JavaScript, Axios | FastAPI, Spring Boot, Jackson |
+
+Both sides perform data conversion. However, modern frameworks can handle much of it automatically. The frontend and backend share an API contract, not necessarily the same conversion implementation.
+
+### Serialization vs. data mapping
+
+Suppose the backend sends:
+
+```json
+{"customer_id":101,"full_name":"Alex"}
+```
+
+After deserialization, the text becomes a JavaScript object with its original field names:
+
+```javascript
+{
+    customer_id: 101,
+    full_name: "Alex"
+}
+```
+
+After data mapping, it becomes the application's preferred object:
+
+```javascript
+{
+    id: 101,
+    name: "Alex"
+}
+```
+
+| Concept | Responsibility |
+| --- | --- |
+| Serialization | Changes data into a transferable representation. |
+| Deserialization | Changes transferable data into a usable representation. |
+| Data Mapping | Adapts data to the application's expected structure. |
+
+Data mapping can happen on both sides, protecting internal application and domain models from changes to external API representations. If the structures already match, a separate mapping step may be unnecessary.
+
+**Remember:** Deserialization converts the format. Data mapping adapts the structure.
+
+See the [quick revision flow](00-quick-revision-flow.md) for the complete request and response architecture. [Data Mapping](08-data-mapping.md) will be studied as a separate topic.
+
+### Architectural principles
+
+| Principle | Benefit |
+| --- | --- |
+| Separation of Concerns | Communication, conversion and mapping have distinct responsibilities. |
+| Single Responsibility | Each component focuses on its own responsibility. |
+| Abstraction | Callers do not need to understand conversion details. |
+| Loose Coupling | Internal application models are less dependent on external representations. |
+| Reusability | Multiple APIs reuse conversion functionality. |
+
+**Trade-off:** Additional components introduce complexity. A simple JSON-only application may not need separate serializer, deserializer and mapper files. Add an abstraction when it solves a meaningful problem.
+
+## 8. Interview revision
 
 | Question | Short answer |
 | --- | --- |
@@ -187,5 +324,8 @@ Web frameworks such as FastAPI and Spring Boot commonly handle serialization and
 | Who deserializes the response? | The receiving frontend. |
 | Why use JSON between different languages? | It provides a common data format independent of their internal object representations. |
 | Is parsing JSON the same as validating it? | No. Validation checks structure, types and business requirements. |
+| Why centralize serialization? | Reuse conversion logic across HTTP operations rather than duplicating it. |
+| Do frontend and backend both serialize and deserialize? | Yes. Each serializes its outgoing data and deserializes incoming data. |
+| How is data mapping different from deserialization? | Deserialization converts the representation; mapping adapts the data structure. |
 
 **Core rule:** Sender serializes. Receiver deserializes. The direction of communication determines which component performs each operation.
