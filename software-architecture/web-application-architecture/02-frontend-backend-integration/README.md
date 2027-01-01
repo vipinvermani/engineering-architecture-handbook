@@ -12,12 +12,12 @@
 | [Serialization and Deserialization](05-serialization-and-deserialization.md) | Documented — includes centralized conversion |
 | [Content Types and Content Negotiation](06-content-types-and-negotiation.md) | Documented |
 | [API Contracts](07-api-contracts.md) | Documented |
-| [Data Mapping](08-data-mapping.md) | Introductory distinction covered — dedicated chapter pending |
+| [Data Mapping](08-data-mapping.md) | Documented |
 | [OpenAPI and Swagger](09-openapi-and-swagger.md) | Deferred — not yet studied. |
 | [API Versioning](10-api-versioning.md) | Planned — not yet studied. |
 
 ## Current checkpoint
 
-API adapters, centralized HTTP client, asynchronous communication and centralized serialization/deserialization are documented, with annotated request and response flows and optional mapping boundaries. Content-Type, Accept, content negotiation and API contracts are now documented. Pause for confirmation before the dedicated data mapping lesson. OpenAPI and API versioning remain pending. Do not treat a placeholder as a completed chapter.
+API adapters, centralized HTTP client, asynchronous communication and centralized serialization/deserialization are documented, with annotated request and response flows and optional mapping boundaries. Content-Type, Accept, content negotiation and API contracts are now documented. Data mapping is now documented, including the distinction from validation and deserialization. Pause for confirmation before studying OpenAPI and Swagger; API versioning remains pending. Do not treat a placeholder as a completed chapter.
 
 [Learning roadmap](../README.md)
