@@ -10,6 +10,7 @@ A practical handbook covering software engineering, system architecture, distrib
 - [Web Application Architecture — learning roadmap](software-architecture/web-application-architecture/README.md)
 - [Frontend Fundamentals](software-architecture/web-application-architecture/01-foundations/01-frontend-fundamentals.md)
 - [Frontend–Backend Integration](software-architecture/web-application-architecture/02-frontend-backend-integration/README.md)
+- [Frontend–Backend Integration — 2-Minute Recap](software-architecture/web-application-architecture/02-frontend-backend-integration/00-quick-recap.md)
 - [Quick Revision — End-to-End Integration Flow](software-architecture/web-application-architecture/02-frontend-backend-integration/00-quick-revision-flow.md)
 - [Serialization and Deserialization](software-architecture/web-application-architecture/02-frontend-backend-integration/05-serialization-and-deserialization.md)
 - [FastAPI](system-design/api-design/fastapi.md)

@@ -359,6 +359,25 @@ A reviewed OpenAPI specification can guide both traditional code generators and 
 
 **Memory aid: The contract defines. OpenAPI describes. Swagger displays. Code implements.**
 
+## 9. API versioning — Evolving the shared agreement
+
+```text
+app.js                    ← Can remain unchanged
+    ↓
+customerAdapter.js        ← /api/v1/customers → /api/v2/customers
+    ├── customerMapper.js ← Adapt response structure if required
+    ↓
+api.js                    ← Reusable HTTP client
+    ↓
+Backend API V2
+```
+
+When the provider evolves a contract, the adapter and optional mapper can localize consumer-side changes if application-facing behaviour remains compatible. A new API version is generally driven by compatibility requirements, not every application release.
+
+V1 active → introduce V2 → deprecate V1 (still available) → migrate consumers → retire V1.
+
+Supporting multiple versions reduces disruption but increases maintenance and testing. See [API Versioning](10-api-versioning.md).
+
 ## Detailed chapters
 
 - [Integration Fundamentals](01-integration-fundamentals.md)
@@ -370,7 +389,8 @@ A reviewed OpenAPI specification can guide both traditional code generators and 
 - [API Contracts](07-api-contracts.md)
 - [Data Mapping](08-data-mapping.md)
 - [OpenAPI and Swagger](09-openapi-and-swagger.md)
+- [API Versioning](10-api-versioning.md)
 
 This reference can be extended as further topics are confirmed. It is not a production application implementation.
 
-[Module index](README.md)
+[2-Minute Recap](00-quick-recap.md) · [Module index](README.md)
