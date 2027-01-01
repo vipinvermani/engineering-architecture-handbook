@@ -10,6 +10,7 @@ Customer makes a request
 Department understands the request     ← Event Handler / Application Logic
     ↓
 Identifies recipient and requirements   ← API Adapter
+    └── Adapts request form              ← Data Mapper (if required)
     ↓
 Central mailing department             ← HTTP Client
     ├── Formats the letter              ← Serializer
@@ -22,10 +23,12 @@ Receiving organization prepares reply
 Reply arrives at the mailing department ← HTTP Client
     └── Converts reply into usable form  ← Deserializer
     ↓
+Department adapts reply to internal form ← Data Mapper (if required)
+    ↓
 Department receives the result          ← Application Logic
 ```
 
-The mailing department coordinates communication. It uses other capabilities to format and dispatch the letter.
+The mailing department coordinates communication. It uses other capabilities to format and dispatch the letter. Adapting a form's fields is a different responsibility from converting it into a transferable format.
 
 ## 2. Technical flow — Outgoing HTTP request
 
@@ -41,6 +44,7 @@ Browser generates click event
 createCustomer()                   ← app.js (event handler)
     ↓
 postCustomer(customer)             ← customerAdapter.js
+    └── Data Mapping (if required)  ← mapper.js
     ↓
 post(path, data, contentType)       ← api.js (HTTP client)
     ↓
@@ -53,6 +57,14 @@ fetch(path, options)               ← Browser API
 ════════ NETWORK BOUNDARY ════════
     ↓
 HTTP POST /api/customers           ← Backend API
+    ↓
+API Routing                        ← Backend Web Framework
+    ↓
+Deserialization                    ← Backend Web Framework
+    ↓
+Data Mapping (if required)          ← Backend Mapper
+    ↓
+Application / Domain Logic         ← Backend
 ```
 
 Serialization is invoked by the HTTP client. It is not a separate component that receives the application request before the HTTP client.
@@ -60,8 +72,11 @@ Serialization is invoked by the HTTP client. It is not a separate component that
 ## 3. Technical flow — Incoming HTTP response
 
 ```text
-Backend deserializes request, processes it,
-and serializes the response
+Application / Domain Logic         ← Backend
+    ↓
+Data Mapping (if required)          ← Backend Mapper
+    ↓
+Serialization                      ← Backend Web Framework
     ↓
 ════════ NETWORK BOUNDARY ════════
     ↓
@@ -73,14 +88,17 @@ Read complete body and parse JSON  ← response.json()
     ↓
 JavaScript customer data           ← api.js
     ↓
-Promise resolves through adapter   ← customerAdapter.js
+Adapter receives parsed data       ← customerAdapter.js
+    └── Data Mapping (if required)  ← mapper.js
+    ↓
+Promise resolves with application object
     ↓
 await postCustomer(customer)       ← app.js
     ↓
 Application continues
 ```
 
-The adapter returns the Promise to the caller when the request is initiated. The Promise later resolves with the customer data. There is one HTTP request and one response in this example, even though several functions use await.
+The adapter returns a Promise to the caller when the request is initiated. If required, the adapter maps the external data into the application model before the Promise resolves with the customer data. There is one HTTP request and one response in this example, even though several functions use await.
 
 ## 4. Where exactly is the HTTP client?
 
@@ -212,12 +230,16 @@ Separate serialization files are an architectural choice, not a requirement. For
 | HTTP client | api.js | How to communicate; coordinates shared request and response logic. |
 | Serializer | serializer.js | Converts outgoing data into transferable form. |
 | Deserializer | deserializer.js | Converts incoming data into usable values. |
+| Data Mapper (optional) | mapper.js or adapter | Adapts external and internal data structures on the frontend or backend. |
+| Backend Web Framework | Server-side routing and conversion | Routes requests; commonly deserializes requests and serializes responses. |
 | Fetch | fetch() | Browser-provided API that initiates HTTP requests. |
 | Promise | Promise | Represents a future outcome. |
 | Await | await | Waits for a Promise within an asynchronous function without blocking the browser while waiting. |
 | Backend API | Server-side endpoint | Receives requests and returns responses. |
 
-**Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer = convert; Fetch = send; deserializer = read and convert.
+**Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer/deserializer = convert representation; mapper = adapt structure; Fetch = initiate request.
+
+Mapping is optional in both directions and on both sides of the network boundary. The code reference above remains a simple JSON example where the external and internal models match. See [Serialization and Deserialization](05-serialization-and-deserialization.md) for centralized conversion and the introductory mapping distinction.
 
 ## Detailed chapters
 
