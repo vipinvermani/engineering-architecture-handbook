@@ -4,6 +4,7 @@
 
 | Chapter | Status |
 | --- | --- |
+| [Quick Revision — End-to-End Integration Flow](00-quick-revision-flow.md) | Living reference |
 | [Integration Fundamentals](01-integration-fundamentals.md) | Documented |
 | [API Adapters](02-api-adapters.md) | Documented |
 | [Centralized HTTP Client](03-http-client.md) | Documented |
