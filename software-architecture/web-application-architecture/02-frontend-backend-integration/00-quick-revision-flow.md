@@ -47,7 +47,7 @@ Browser generates click event
 createCustomer()                   ← app.js (event handler)
     ↓
 postCustomer(customer)             ← customerAdapter.js
-    └── Data Mapping (if required)  ← mapper.js
+    └── Data Mapping (if required)  ← customerMapper.js
     ↓
 post(path, data, contentType, accept) ← api.js (HTTP client)
     ├── Sets Content-Type
@@ -102,7 +102,8 @@ Read complete body and parse JSON  ← response.json() (JSON example)
 JavaScript customer data           ← api.js
     ↓
 Adapter receives parsed data       ← customerAdapter.js
-    └── Data Mapping (if required)  ← mapper.js
+    ├── Response validation (as appropriate)
+    └── Data Mapping (if required)  ← customerMapper.js
     ↓
 Promise resolves with application object
     ↓
@@ -269,6 +270,44 @@ These simplified examples assume successful HTTP responses and support only JSON
 
 Separate serialization files are an architectural choice, not a requirement. For simple JSON-only applications it can be reasonable to keep conversion inside the HTTP client.
 
+### Optional customerMapper.js — External model to internal model
+
+If an API response uses a different structure, the adapter can map it after deserialization and appropriate validation.
+
+For example, a customer GET endpoint could return:
+
+```json
+{"id":101,"full_name":"Alex"}
+```
+
+**integration/mappers/customerMapper.js**
+
+```javascript
+export function mapCustomer(data) {
+    return {
+        customerId: String(data.id),
+        name: data.full_name
+    };
+}
+```
+
+**customerAdapter.js** (additional GET operation, using the get() client function from Chapter 04):
+
+```javascript
+import { get } from "../transport/api.js";
+import { mapCustomer } from "../mappers/customerMapper.js";
+
+export async function getCustomer(id) {
+    const data = await get("/api/customers/" + id);
+    //                 ↑ api.js
+
+    return mapCustomer(data);
+    //     ↑ customerMapper.js
+}
+```
+
+The external fields follow the API contract; the mapper adapts them to the internal application model. This separate GET example assumes the returned data conforms to the described contract. Mapping should not silently hide unexpected contract violations. The original POST example above does not need a mapper because its models match.
+
 ## 7. Responsibilities at a glance
 
 | Component | Implementation | Responsibility |
@@ -280,7 +319,7 @@ Separate serialization files are an architectural choice, not a requirement. For
 | HTTP client | api.js | How to communicate; coordinates shared request and response logic. |
 | Serializer | serializer.js | Converts outgoing data into transferable form. |
 | Deserializer | deserializer.js | Converts incoming data into usable values. |
-| Data Mapper (optional) | mapper.js or adapter | Adapts external and internal data structures on the frontend or backend. |
+| Data Mapper (optional) | customerMapper.js or adapter | Adapts external and internal data structures on the frontend or backend. |
 | Backend Web Framework | Server-side routing and conversion | Routes requests; commonly deserializes requests and serializes responses. |
 | Content-Type | HTTP header | Describes the actual message body format. |
 | Accept | HTTP request header | Specifies acceptable response formats. |
@@ -291,10 +330,13 @@ Separate serialization files are an architectural choice, not a requirement. For
 | Backend API | Server-side endpoint | Receives requests, enforces the API contract and returns responses. |
 | API Contract | Shared agreement (not an execution layer) | Defines the externally visible interface between consumer and provider. |
 | Request Validation | Backend framework and application | Enforces agreed input structure, constraints and rules. |
+| Response Validation | Consumer boundary (adapter or validator) | Checks received data against the contract where appropriate to risk. |
 
 **Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer/deserializer = convert representation; mapper = adapt structure; Fetch = initiate request. Content-Type describes; Accept requests; negotiation selects.
 
-Mapping is optional in both directions and on both sides of the network boundary. The code reference above remains a simple JSON example where the external and internal models match. See [Serialization and Deserialization](05-serialization-and-deserialization.md) for centralized conversion and the introductory mapping distinction.
+Mapping is optional in both directions and on both sides of the network boundary. The POST code example uses matching models; the optional GET mapping example demonstrates differing models. See [Data Mapping](08-data-mapping.md) for the distinction between validation, representation conversion and mapping.
+
+**Validation protects against invalid data. Mapping protects against unnecessary coupling.**
 
 ## Detailed chapters
 
@@ -305,6 +347,7 @@ Mapping is optional in both directions and on both sides of the network boundary
 - [Serialization and Deserialization](05-serialization-and-deserialization.md)
 - [Content Types and Content Negotiation](06-content-types-and-negotiation.md)
 - [API Contracts](07-api-contracts.md)
+- [Data Mapping](08-data-mapping.md)
 
 This reference can be extended as further topics are confirmed. It is not a production application implementation.
 
