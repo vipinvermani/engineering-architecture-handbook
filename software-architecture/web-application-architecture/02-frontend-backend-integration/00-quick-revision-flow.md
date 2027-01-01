@@ -67,6 +67,8 @@ API Routing                        ← Backend Web Framework
     ↓
 Deserialization                    ← Backend Web Framework
     ↓
+Request Validation                 ← Backend (API Contract)
+    ↓
 Data Mapping (if required)          ← Backend Mapper
     ↓
 Application / Domain Logic         ← Backend
@@ -113,7 +115,31 @@ This is a logical response flow. The exact placement of content negotiation may 
 
 The adapter returns a Promise to the caller when the request is initiated. If required, the adapter maps the external data into the application model before the Promise resolves with the customer data. There is one HTTP request and one response in this example, even though several functions use await.
 
-## 4. Where exactly is the HTTP client?
+## 4. API contract — the shared boundary agreement
+
+```text
+FRONTEND (API Consumer)
+  Application → Adapter → HTTP Client
+               ↕
+========= NETWORK BOUNDARY =========
+  API CONTRACT — SHARED AGREEMENT
+  Endpoint / method / headers
+  Request and response schemas
+  Authentication / expected behaviour
+  Success and error responses
+====================================
+               ↕
+BACKEND (API Provider)
+  API Endpoint → Application / Domain
+```
+
+The contract governs the request and response. It is **not a function, component or execution layer** that the request passes through.
+
+The consumer follows the agreement. The provider implements it and independently validates incoming requests. Deserialization alone does not prove that a request conforms to the contract. The internal implementation on either side can change as long as externally observable compatibility is preserved.
+
+Learn more in [API Contracts](07-api-contracts.md).
+
+## 5. Where exactly is the HTTP client?
 
 **api.js is the centralized HTTP client component.** It contains reusable functions such as post(), get(), put(), patch() or deleteRequest().
 
@@ -131,7 +157,7 @@ api.js                        ← HTTP CLIENT
       └── deserialize()      ← deserializer.js
 ```
 
-## 5. Quick code reference
+## 6. Quick code reference
 
 Illustrative folder structure:
 
@@ -165,7 +191,7 @@ document.getElementById("create")
     .addEventListener("click", createCustomer);
 
 async function createCustomer() {
-    const customer = { name: "Alex" };
+    const customer = { name: "Alex", age: 30 };
 
     const result = await postCustomer(customer);
     //                   ↑ customerAdapter.js
@@ -239,11 +265,11 @@ export function deserialize(response) {
 }
 ```
 
-These simplified examples assume successful HTTP responses and support only JSON. They check the received format before parsing. A more complete deserializer can select parsers for additional supported and permitted formats; production code also needs HTTP error handling.
+These simplified examples assume successful HTTP responses and support only JSON. Authentication and complete contract validation are omitted to focus on the request and response flow. They check the received format before parsing. A more complete deserializer can select parsers for additional supported and permitted formats; production code also needs HTTP error handling.
 
 Separate serialization files are an architectural choice, not a requirement. For simple JSON-only applications it can be reasonable to keep conversion inside the HTTP client.
 
-## 6. Responsibilities at a glance
+## 7. Responsibilities at a glance
 
 | Component | Implementation | Responsibility |
 | --- | --- | --- |
@@ -262,7 +288,9 @@ Separate serialization files are an architectural choice, not a requirement. For
 | Fetch | fetch() | Browser-provided API that initiates HTTP requests. |
 | Promise | Promise | Represents a future outcome. |
 | Await | await | Waits for a Promise within an asynchronous function without blocking the browser while waiting. |
-| Backend API | Server-side endpoint | Receives requests and returns responses. |
+| Backend API | Server-side endpoint | Receives requests, enforces the API contract and returns responses. |
+| API Contract | Shared agreement (not an execution layer) | Defines the externally visible interface between consumer and provider. |
+| Request Validation | Backend framework and application | Enforces agreed input structure, constraints and rules. |
 
 **Key memory aid:** Adapter = which API; HTTP client = how to communicate; serializer/deserializer = convert representation; mapper = adapt structure; Fetch = initiate request. Content-Type describes; Accept requests; negotiation selects.
 
@@ -276,6 +304,7 @@ Mapping is optional in both directions and on both sides of the network boundary
 - [Asynchronous Communication](04-asynchronous-communication.md)
 - [Serialization and Deserialization](05-serialization-and-deserialization.md)
 - [Content Types and Content Negotiation](06-content-types-and-negotiation.md)
+- [API Contracts](07-api-contracts.md)
 
 This reference can be extended as further topics are confirmed. It is not a production application implementation.
 
