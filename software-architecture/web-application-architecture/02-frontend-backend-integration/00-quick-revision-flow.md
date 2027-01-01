@@ -338,6 +338,27 @@ Mapping is optional in both directions and on both sides of the network boundary
 
 **Validation protects against invalid data. Mapping protects against unnecessary coupling.**
 
+## 8. OpenAPI and Swagger — Supporting development, not runtime layers
+
+```text
+API Contract
+    ↓ Formally described using
+OpenAPI Specification (YAML or JSON)
+    ├── Swagger UI → Interactive documentation / Try it out
+    ├── Code generation → API clients and server skeletons
+    ├── Mock APIs → Independent frontend development
+    ├── Contract tests and governance
+    └── AI-assisted implementation → Human review and tests
+```
+
+The specification describes the shared agreement; Swagger UI reads it. Neither is a required processing stage between app.js, the adapter, the HTTP client and the backend API. Swagger UI can act as an API consumer when a developer explicitly executes an operation.
+
+In a Code-First approach, the API implementation is written first and the specification is generated from it. In a Design-First approach, teams agree on the specification before implementing the consumer and provider.
+
+A reviewed OpenAPI specification can guide both traditional code generators and AI coding agents. The resulting implementation must still be reviewed and tested; business logic and complete security rules require additional requirements.
+
+**Memory aid: The contract defines. OpenAPI describes. Swagger displays. Code implements.**
+
 ## Detailed chapters
 
 - [Integration Fundamentals](01-integration-fundamentals.md)
@@ -348,6 +369,7 @@ Mapping is optional in both directions and on both sides of the network boundary
 - [Content Types and Content Negotiation](06-content-types-and-negotiation.md)
 - [API Contracts](07-api-contracts.md)
 - [Data Mapping](08-data-mapping.md)
+- [OpenAPI and Swagger](09-openapi-and-swagger.md)
 
 This reference can be extended as further topics are confirmed. It is not a production application implementation.
 
